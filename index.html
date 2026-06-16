@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Removedor de Acentos</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --border-color: #d1d5db;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        .editor-area {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .text-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #374151;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;            margin-top: 0.5rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+
+        .btn-success {
+            background-color: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #059669;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);            background-color: #1f2937;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        @media (min-width: 768px) {
+            .editor-area {
+                flex-direction: row;
+            }
+            .text-box {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>✨ Removedor de Acentos</h1>
+            <p class="subtitle">Cole seu texto abaixo e remova acentos e cedilhas instantaneamente.</p>
+        </header>
+
+        <div class="editor-area">
+            <div class="text-box">
+                <label for="inputText">Texto Original</label>
+                <textarea id="inputText" placeholder="Digite ou cole o texto aqui... (Ex: Olá, coração, maçã!)"></textarea>
+            </div>
+
+            <div class="text-box">
+                <label for="outputText">Texto sem Acentos</label>
+                <textarea id="outputText" placeholder="O resultado aparecerá aqui..." readonly></textarea>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-primary" onclick="removerAcentos()">
+                🪄 Remover Acentos
+            </button>
+            <button class="btn-success" onclick="copiarTexto()">                📋 Copiar Resultado
+            </button>
+            <button class="btn-secondary" onclick="limparTudo()">
+                🗑️ Limpar
+            </button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Texto copiado para a área de transferência!</div>
+
+    <script>
+        const inputText = document.getElementById('inputText');
+        const outputText = document.getElementById('outputText');
+        const toast = document.getElementById('toast');
+
+        // Função principal que remove os acentos
+        function removerAcentos() {
+            const texto = inputText.value;
+            // Normaliza para NFD (separa os acentos das letras) e remove os caracteres de acentuação (Unicode \u0300 a \u036f)
+            const textoSemAcentos = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            outputText.value = textoSemAcentos;
+        }
+
+        // Remove acentos em tempo real enquanto o usuário digita
+        inputText.addEventListener('input', removerAcentos);
+
+        // Função para copiar o texto de saída
+        function copiarTexto() {
+            if (!outputText.value) return;
+
+            navigator.clipboard.writeText(outputText.value).then(() => {
+                mostrarToast("✅ Texto copiado com sucesso!");
+            }).catch(err => {
+                // Fallback para navegadores mais antigos
+                outputText.select();
+                document.execCommand('copy');
+                mostrarToast("✅ Texto copiado com sucesso!");
+            });
+        }
+
+        // Função para limpar os campos
+        function limparTudo() {
+            inputText.value = '';
+            outputText.value = '';
+            inputText.focus();
+        }
+
+        // Função auxiliar para mostrar notificação
+        function mostrarToast(mensagem) {
+            toast.textContent = mensagem;            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
